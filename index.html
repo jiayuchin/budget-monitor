@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>预算消耗监控与预警系统 · 作品集</title>
+<style>
+  :root{
+    --bg:#F6F7F9; --card:#FFFFFF; --line:#E4E7EC;
+    --ink:#14181F; --ink2:#4A5464; --ink3:#7C8798;
+    --blue:#1E5AA8; --blue-l:#EAF1FA;
+    --red:#C93B3B; --red-bg:#FDEEEE;
+    --amber:#B47612; --amber-bg:#FDF4E4;
+    --green:#24875A; --green-bg:#EAF6F0;
+    --mono:"SF Mono",ui-monospace,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    font-size:15px; line-height:1.7; -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1080px;margin:0 auto;padding:0 24px 90px}
+
+  /* ---------- top ---------- */
+  .topnav{display:flex;align-items:center;gap:12px;padding:26px 0 0}
+  .badge{font-size:12px;letter-spacing:.08em;color:var(--blue);background:var(--blue-l);
+    padding:4px 10px;border-radius:20px;font-weight:600}
+  .topnav .meta{font-size:12.5px;color:var(--ink3);margin-left:auto}
+
+  .hero{padding:30px 0 34px;border-bottom:1px solid var(--line)}
+  .hero h1{font-size:33px;line-height:1.28;font-weight:700;letter-spacing:-.01em}
+  .hero h1 em{font-style:normal;color:var(--blue)}
+  .hero .sub{margin-top:12px;font-size:16px;color:var(--ink2);max-width:640px}
+  .kpis{display:flex;gap:38px;margin-top:30px;flex-wrap:wrap}
+  .kpi b{display:block;font-size:27px;font-weight:700;letter-spacing:-.02em}
+  .kpi span{font-size:12.5px;color:var(--ink3)}
+
+  /* ---------- section ---------- */
+  .sec{padding:44px 0 0}
+  .sec-h{display:flex;align-items:baseline;gap:12px;margin-bottom:20px}
+  .sec-h .num{font-family:var(--mono);font-size:12px;color:var(--blue);
+    border:1px solid var(--blue);border-radius:4px;padding:1px 6px}
+  .sec-h h2{font-size:19px;font-weight:700}
+  .sec-h .en{font-size:12.5px;color:var(--ink3);letter-spacing:.02em}
+
+  .cards3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .pcard{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 18px 16px}
+  .pcard .t{font-size:14px;font-weight:650;margin-bottom:6px}
+  .pcard .d{font-size:13.5px;color:var(--ink2);line-height:1.65}
+  .pcard .d b{color:var(--ink);font-weight:600}
+
+  /* ---------- pipeline ---------- */
+  .pipe{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:26px 20px;overflow-x:auto}
+  .prow{display:flex;align-items:center;gap:0;min-width:860px}
+  .pstep{flex:1;text-align:center;position:relative}
+  .box{border:1px solid var(--line);background:#FCFCFD;border-radius:7px;padding:11px 8px;
+    font-size:12.5px;line-height:1.45;color:var(--ink2)}
+  .box b{display:block;font-size:12.5px;color:var(--ink);font-weight:650;margin-bottom:2px}
+  .box .code{font-family:var(--mono);font-size:11px;color:var(--blue)}
+  .box.hot{background:var(--blue-l);border-color:#C3D6ED}
+  .arrow{flex:0 0 26px;text-align:center;color:#B9C2CE;font-size:15px}
+  .fan{display:flex;flex-direction:column;gap:10px;flex:1.35}
+  .fan .box{text-align:left;padding:10px 12px;background:#fff;border-color:#D5DCE6;
+    box-shadow:0 1px 2px rgba(20,24,31,.04)}
+
+  .legend{display:flex;gap:22px;margin-top:20px;padding-top:16px;border-top:1px dashed var(--line);
+    font-size:12.5px;color:var(--ink3);flex-wrap:wrap}
+  .legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}  .dot-red{background:var(--red)} .dot-amber{background:var(--amber)} .dot-green{background:var(--green)}
+
+  .note-card{margin-top:14px;background:#fff;border:1px solid var(--line);
+    border-left:3px solid var(--blue);border-radius:8px;padding:18px 20px}
+  .nc-h{font-size:13.5px;font-weight:650;margin-bottom:8px}
+  .nc-b p{font-size:13px;color:var(--ink2);line-height:1.78;margin-bottom:7px}
+  .nc-b p:last-child{margin-bottom:0}
+  .nc-b code{font-family:var(--mono);font-size:11.5px;background:#F1F4F9;
+    padding:1px 5px;border-radius:3px;color:var(--ink)}
+  .nc-b b{color:var(--ink);font-weight:650}
+
+  /* ---------- dashboard ---------- */
+  .db{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .db-bar{display:flex;align-items:center;gap:16px;padding:14px 20px;border-bottom:1px solid var(--line);
+    background:#FBFCFD;flex-wrap:wrap}
+  .db-bar .lbl{font-size:12.5px;color:var(--ink3)}
+  .db-bar input[type=range]{flex:1;min-width:180px;accent-color:var(--blue);cursor:pointer}
+  .daytag{font-family:var(--mono);font-size:12.5px;background:var(--ink);color:#fff;
+    padding:3px 9px;border-radius:5px}
+  .btn{font:inherit;font-size:12.5px;font-weight:600;color:#fff;background:var(--blue);
+    border:0;border-radius:6px;padding:7px 14px;cursor:pointer;transition:.15s}
+  .btn:hover{background:#17467F}
+  .btn.ghost{background:#fff;color:var(--ink2);border:1px solid var(--line)}
+  .btn.ghost:hover{background:#F4F6F9}
+
+  .db-body{padding:20px}
+  .summary{display:flex;gap:26px;align-items:center;flex-wrap:wrap;
+    padding:14px 16px;background:#FAFBFC;border:1px solid var(--line);border-radius:8px;margin-bottom:18px}
+  .sitem{font-size:13px;color:var(--ink2)}
+  .sitem b{font-size:16px;color:var(--ink);font-weight:700;margin-right:3px}
+  .sitem.r b{color:var(--red)} .sitem.a b{color:var(--amber)} .sitem.g b{color:var(--green)}
+  .sitem .u{font-size:11.5px;color:var(--ink3);margin-left:2px}
+
+  .mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .mcard{border:1px solid var(--line);border-radius:9px;padding:14px;cursor:pointer;
+    transition:.15s;background:#fff;position:relative}
+  .mcard:hover{border-color:#C9D4E2;box-shadow:0 2px 8px rgba(20,24,31,.05)}
+  .mcard.on{border-color:var(--blue);box-shadow:0 0 0 2px rgba(30,90,168,.12)}
+  .mhead{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+  .mhead .nm{font-size:13.5px;font-weight:650}
+  .mhead .cd{font-family:var(--mono);font-size:10.5px;color:var(--ink3);
+    border:1px solid var(--line);border-radius:3px;padding:0 4px}
+  .mhead .st{margin-left:auto;font-size:11px;font-weight:650;padding:2px 7px;border-radius:10px}
+  .st.red{color:var(--red);background:var(--red-bg)}
+  .st.amber{color:var(--amber);background:var(--amber-bg)}
+  .st.green{color:var(--green);background:var(--green-bg)}
+
+  .mrow{display:flex;justify-content:space-between;font-size:12px;color:var(--ink3);margin-bottom:5px}
+  .mrow b{color:var(--ink);font-weight:600;font-family:var(--mono);font-size:12px}
+  .track{height:7px;background:#EFF1F5;border-radius:4px;overflow:hidden;position:relative;margin-bottom:10px}
+  .fill{height:100%;border-radius:4px;transition:width .45s cubic-bezier(.2,.7,.3,1)}
+  .fill.red{background:var(--red)} .fill.amber{background:#D99A1F} .fill.green{background:var(--green)}
+  .tick{position:absolute;top:-3px;bottom:-3px;width:2px;background:#14181F;z-index:3;
+    border-radius:1px;box-shadow:0 0 0 1px rgba(255,255,255,.8);transition:left .45s}
+  .mfoot{font-size:11.5px;color:var(--ink3);display:flex;justify-content:space-between}
+  .mfoot .warn{color:var(--red);font-weight:600}
+
+  /* detail table */
+  .detail{margin-top:18px;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+  .dhead{padding:11px 16px;background:#FAFBFC;border-bottom:1px solid var(--line);
+    font-size:12.5px;font-weight:650;color:var(--ink2);display:flex;align-items:center;gap:8px}
+  .dhead .hint{font-weight:400;color:var(--ink3);font-size:11.5px}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th{text-align:left;padding:9px 16px;font-weight:600;color:var(--ink3);font-size:11.5px;
+    border-bottom:1px solid var(--line);background:#fff}
+  td{padding:10px 16px;border-bottom:1px solid #F1F3F6;color:var(--ink2)}
+  tr:last-child td{border-bottom:0}
+  td.num{font-family:var(--mono);font-size:12px;color:var(--ink)}
+  td .pill{font-size:11px;font-weight:650;padding:2px 7px;border-radius:10px}
+  .pill.red{color:var(--red);background:var(--red-bg)}
+  .pill.amber{color:var(--amber);background:var(--amber-bg)}
+  .pill.green{color:var(--green);background:var(--green-bg)}
+
+  /* broadcast */
+  .bc{margin-top:18px;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:#F2F4F7}
+  .bc-h{padding:9px 16px;font-size:12px;color:var(--ink3);background:#EBEEF2;
+    border-bottom:1px solid var(--line);display:flex;align-items:center;gap:7px}
+  .bc-h .av{width:16px;height:16px;border-radius:4px;background:var(--blue);color:#fff;
+    font-size:9px;display:grid;place-items:center;font-weight:700}
+  .bc-in{padding:16px}
+  .msg{background:#fff;border-radius:8px;padding:15px 17px;border:1px solid #E7EAEF;
+    box-shadow:0 1px 3px rgba(20,24,31,.04)}
+  .msg .mt{font-size:13px;font-weight:700;margin-bottom:9px;display:flex;align-items:center;gap:7px}
+  .msg .mt .tag{font-size:10.5px;font-weight:600;color:var(--blue);background:var(--blue-l);
+    padding:2px 6px;border-radius:3px}
+  .msg pre{font-family:inherit;font-size:12.5px;line-height:1.85;color:var(--ink2);white-space:pre-wrap;margin:0}
+  .msg pre b{color:var(--ink);font-weight:650}
+  .msg .rf{margin-top:10px;padding-top:10px;border-top:1px dashed #E7EAEF;
+    font-size:11.5px;color:var(--ink3);display:flex;justify-content:space-between}
+
+  /* result */
+  .ba2{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .ba2 th{background:#FAFBFC;font-size:12px}
+  .ba2 td{padding:13px 16px;font-size:13px;vertical-align:top;line-height:1.6}
+  .ba2 td.hl-cell b{color:var(--blue);font-weight:650}
+  .ba-note{padding:12px 16px;border-top:1px solid var(--line);background:#FAFBFC;
+    font-size:12.5px;color:var(--ink2)}
+  .ba-note b{color:var(--ink);font-weight:650}
+
+  footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);
+    font-size:12px;color:var(--ink3);line-height:1.9}
+  footer b{color:var(--ink2);font-weight:600}
+
+  @media (max-width:880px){
+    .cards3,.mgrid{grid-template-columns:1fr 1fr}
+    .ba2 table{min-width:520px}
+    .ba2{overflow-x:auto}
+    .hero h1{font-size:26px}
+  }
+  @media (max-width:600px){.cards3,.mgrid{grid-template-columns:1fr}.kpis{gap:22px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <nav class="topnav">
+    <span class="badge">作品集 · 项目 01</span>
+    <span class="meta">2026 · Lazada 用户增长（补贴策略）实习产出</span>
+  </nav>
+
+  <header class="hero">
+    <h1>预算消耗监控与<em>预警播报</em>系统</h1>
+    <p class="sub">把每天半小时的人工盯盘，压缩成 2 分钟的自动播报。覆盖 6 个国家市场、<span style="white-space:nowrap">18 个预算场景</span>，让超支在发生当天被发现，而不是月末。</p>
+    <div class="kpis">
+      <div class="kpi"><b>6</b><span>国家市场</span></div>
+      <div class="kpi"><b>18</b><span>预算场景</span></div>
+      <div class="kpi"><b>40</b><span>项运营指标</span></div>
+      <div class="kpi"><b>93%</b><span>播报耗时下降</span></div>
+    </div>
+  </header>
+
+  <!-- 01 problem -->
+  <section class="sec">
+    <div class="sec-h"><span class="num">01</span><h2>问题：发现太晚，代价太大</h2><span class="en">Context</span></div>
+    <div class="cards3">
+      <div class="pcard">
+        <div class="t">全靠人工统计</div>
+        <div class="d">每天手动把各表数据贴进 Excel，再用公式算消耗进度，<b>单次约 30 分钟</b>，且无法常态化。</div>
+      </div>
+      <div class="pcard">
+        <div class="t">效率靠肉眼判断</div>
+        <div class="d">消耗快不快、要不要调整，<b>没有统一口径</b>，依赖个人经验，不同人看同一份表结论可能不同。</div>
+      </div>
+      <div class="pcard">
+        <div class="t">纠错手段只剩「停」</div>
+        <div class="d">往往在消耗过快被察觉时子弹已打出大半，<b>只能整场实验停掉</b>来止血，前期投放全部沉没。</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 solution -->
+  <section class="sec">
+    <div class="sec-h"><span class="num">02</span><h2>方案：一条自动化的取数—判断—播报链路</h2><span class="en">Pipeline</span></div>
+    <div class="pipe">
+      <div class="prow">
+        <div class="pstep"><div class="box"><b>ODPS 取表</b><span class="code">T+1</span></div></div>
+        <div class="arrow">→</div>
+        <div class="pstep"><div class="box hot"><b>AI Skills</b>自动映射场景权益</div></div>
+        <div class="arrow">→</div>
+        <div class="pstep"><div class="box"><b>40 项指标</b>运营口径计算</div></div>
+        <div class="arrow">→</div>
+        <div class="pstep"><div class="box"><b>规则判断</b>红 / 黄 / 绿分级</div></div>
+        <div class="arrow">→</div>
+        <div class="pstep"><div class="box"><b>HTML 看板</b>生成为图片</div></div>
+        <div class="arrow">→</div>
+        <div class="fan">
+          <div class="box"><b>钉钉机器人·每日定点推送</b>文字摘要 + 分析 + 看板图片</div>
+          <div class="box"><b>分场景数据表</b>每日自动更新，可直接联动</div>
+        </div>
+      </div>
+      <div class="legend">
+        <span><i class="dot-red"></i>红色预警 · 消耗速度显著快于历史同期</span>
+        <span><i class="dot-amber"></i>黄色关注 · 略有偏离，需盯盘</span>
+        <span><i class="dot-green"></i>绿色正常</span>
+      </div>
+    </div>
+
+    <div class="note-card">
+      <div class="nc-h">设计判断：为什么用「速度比」，而不是「消耗进度」</div>
+      <div class="nc-b">
+        <p>只看消耗进度会误判——月初冲量、大促前置都会让进度暂时领先，这不代表失控；反过来，预算结构偏后的场景进度落后也属正常。</p>
+        <p>真正要回答的问题是「<b>这笔钱花得比以往同期快多少</b>」，所以判定规则定义为
+          <code>当前日均消耗 ÷ 前 1–2 个月同期日均</code>，超过 <b>1.22×</b> 判红、<b>1.08×</b> 判黄；
+          再叠加「按当前速度将在月末前耗尽」作为升级条件，避免漏掉真正会断粮的场景。
+          <span style="color:#6b7684">（阈值为复刻示例值，实际按业务校准）</span></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 demo -->
+  <section class="sec">
+    <div class="sec-h"><span class="num">03</span><h2>可交互复刻</h2><span class="en">Interactive Demo</span></div>
+    <div class="db">
+      <div class="db-bar">
+        <span class="lbl">时间进度</span>
+        <input type="range" id="daySlider" min="1" max="30" value="8" step="1">
+        <span class="daytag" id="dayTag">第 8 天</span>
+        <button class="btn ghost" id="resetBtn">重置</button>
+        <button class="btn" id="bcBtn">生成当日播报</button>
+      </div>
+      <div class="db-body">
+        <div class="summary" id="summary"></div>
+        <div class="mgrid" id="mgrid"></div>
+        <div class="detail" id="detail"></div>
+        <div class="bc" id="bcWrap" style="display:none">
+          <div class="bc-h"><span class="av">钉</span>钉钉 · 预算播报群</div>
+          <div class="bc-in"><div class="msg" id="bcMsg"></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 result -->
+  <section class="sec">
+    <div class="sec-h"><span class="num">04</span><h2>结果</h2><span class="en">Outcome</span></div>
+    <div class="ba2">
+      <table>
+        <thead><tr><th style="width:24%"></th><th>改造前</th><th>改造后</th></tr></thead>
+        <tbody>
+          <tr><td style="color:var(--ink3)">单次播报耗时</td>
+            <td>约 30 分钟（人工贴表 + Excel 公式）</td>
+            <td class="hl-cell"><b>2 分钟</b></td></tr>
+          <tr><td style="color:var(--ink3)">覆盖范围</td>
+            <td>依赖人工统计，难以做到逐场景覆盖</td>
+            <td class="hl-cell"><b>6 国 · 18 个场景全覆盖</b></td></tr>
+          <tr><td style="color:var(--ink3)">超支发现时点</td>
+            <td>往往在事后察觉，只能整场实验停投止血</td>
+            <td class="hl-cell"><b>当日分级预警，可局部调整而非停投</b></td></tr>
+        </tbody>
+      </table>
+      <div class="ba-note">播报耗时下降约 <b>93%</b>，且从「抽查」变成「全量」——异常不依赖某个人当天有没有顾上看。</div>
+    </div>
+  </section>
+
+  <footer>
+    <b>说明</b> · 原系统运行于公司内部数据环境，本页为脱敏复刻：业务链路、指标口径与分级规则还原自真实设计，<b>数据为模拟生成</b>，未使用任何公司真实数据或内部代码。<br>
+    <b>我的角色</b> · 独立完成需求梳理、指标定义、预警规则设计、取数流程自动化（AI Skills）与看板/播报形态设计，对接研发确认底表口径。<br>
+    <b>开发方式</b> · 借助 AI 编程工具完成实现与调试，本人负责产品逻辑、口径校准与验收。
+  </footer>
+
+</div>
+
+<script>
+/* ---------------- data model ---------------- */
+const MARKETS = [
+  {code:'MY', name:'马来西亚',   budget:320000},
+  {code:'ID', name:'印度尼西亚', budget:480000},
+  {code:'PH', name:'菲律宾',     budget:260000},
+  {code:'TH', name:'泰国',       budget:300000},
+  {code:'VN', name:'越南',       budget:240000},
+  {code:'SG', name:'新加坡',     budget:120000},
+];
+const SCEN = [
+  {key:'voucher',  name:'补贴券',   w:0.50},
+  {key:'member',   name:'会员权益', w:0.30},
+  {key:'incentive',name:'激励任务', w:0.20},
+];
+/* 预设"超支程度"：让 demo 有真实的红/黄/绿分布 */
+const BIAS = {
+  'MY-voucher':0.98, 'MY-member':1.09, 'MY-incentive':0.88,
+  'ID-voucher':1.02, 'ID-member':1.34, 'ID-incentive':1.11,
+  'PH-voucher':0.93, 'PH-member':0.99, 'PH-incentive':1.16,
+  'TH-voucher':1.05, 'TH-member':0.96, 'TH-incentive':1.01,
+  'VN-voucher':0.87, 'VN-member':1.03, 'VN-incentive':0.94,
+  'SG-voucher':0.97, 'SG-member':0.92, 'SG-incentive':1.28,
+};
+
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);
+  t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296}}
+
+const DAYS = 30;
+let SCENES = [];   // {mCode, name, budget, daily[30], histPace}
+
+function build(){
+  SCENES = [];
+  let seed = 20261108;
+  MARKETS.forEach((m, mi) => {
+    SCEN.forEach((s, si) => {
+      const rnd = mulberry32(seed + mi*37 + si*101);
+      const budget = Math.round(m.budget * s.w / 1000) * 1000;
+      const bias = BIAS[m.code + '-' + s.key] ?? 1;
+      const histPace = budget / DAYS * (0.93 + rnd()*0.10);   // 历史同期日均
+      const daily = [];
+      for (let d = 0; d < DAYS; d++){
+        // 周末略低、月末冲量的自然波动
+        const dow = (d + 3) % 7;
+        const weekend = (dow === 5 || dow === 6) ? 0.82 : 1.0;
+        const wave = 1 + Math.sin(d / 4.2 + mi) * 0.06;
+        const noise = 0.90 + rnd() * 0.20;
+        daily.push(budget / DAYS * bias * weekend * wave * noise);
+      }
+      SCENES.push({mCode:m.code, mName:m.name, sKey:s.key, sName:s.name,
+                   budget, daily, histPace});
+    });
+  });
+}
+build();
+
+/* ---------------- calc ---------------- */
+function stage(day){
+  return SCENES.map(sc => {
+    const spent = sc.daily.slice(0, day).reduce((a,b)=>a+b, 0);
+    const pace = spent / day;                       // 当前日均
+    const ratio = pace / sc.histPace;               // 相对历史同期速度
+    const pct = spent / sc.budget;
+    let level = 'green';
+    if (ratio >= 1.22) level = 'red';
+    else if (ratio >= 1.08) level = 'amber';
+    // 预算即将耗尽也升级
+    const left = sc.budget - spent;
+    const daysLeft = pace > 0 ? left / pace : 99;
+    const willRunOut = daysLeft <= 2 && ratio >= 1.10;
+    if (willRunOut && level === 'amber') level = 'red';
+    return {...sc, spent, pace, ratio, pct, level, left, daysLeft, willRunOut};
+  });
+}
+const money = n => '$' + Math.round(n).toLocaleString('en-US');
+const pctf = n => (n*100).toFixed(1) + '%';
+
+/* ---------------- render ---------------- */
+const mgrid = document.getElementById('mgrid');
+const summary = document.getElementById('summary');
+const detail = document.getElementById('detail');
+const daySlider = document.getElementById('daySlider');
+const dayTag = document.getElementById('dayTag');
+let selected = null;
+
+const ORDER = {red:0, amber:1, green:2};
+
+function marketAgg(rows){
+  const map = {};
+  rows.forEach(r => {
+    if(!map[r.mCode]) map[r.mCode] = {code:r.mCode, name:r.mName, budget:0, spent:0,
+      pace:0, hist:0, level:'green', warns:0, maxRatio:0};
+    const m = map[r.mCode];
+    m.budget += r.budget; m.spent += r.spent;
+    m.pace += r.pace; m.hist += r.histPace;
+    if (r.ratio > m.maxRatio) m.maxRatio = r.ratio;
+    if (ORDER[r.level] < ORDER[m.level]) m.level = r.level;
+    if (r.level !== 'green') m.warns++;
+  });
+  return Object.values(map).map(m => ({...m, ratio: m.hist > 0 ? m.pace / m.hist : 1}));
+}
+
+function render(){
+  const day = +daySlider.value;
+  dayTag.textContent = '第 ' + day + ' 天';
+  const rows = stage(day);
+  const mk = marketAgg(rows).sort((a,b)=>ORDER[a.level]-ORDER[b.level]);
+
+  const cnt = {red:0, amber:0, green:0};
+  rows.forEach(r => cnt[r.level]++);
+  const totBudget = rows.reduce((a,b)=>a+b.budget,0);
+  const totSpent = rows.reduce((a,b)=>a+b.spent,0);
+
+  summary.innerHTML = `
+    <div class="sitem"><b>${money(totSpent)}</b><span class="u">/ ${money(totBudget)}</span></div>
+    <div class="sitem"><b>${pctf(totSpent/totBudget)}</b><span class="u">总消耗进度</span></div>
+    <div class="sitem"><b>${pctf(day/DAYS)}</b><span class="u">时间进度</span></div>
+    <div class="sitem r"><b>${cnt.red}</b><span class="u">红色预警</span></div>
+    <div class="sitem a"><b>${cnt.amber}</b><span class="u">黄色关注</span></div>
+    <div class="sitem g"><b>${cnt.green}</b><span class="u">正常</span></div>`;
+
+  mgrid.innerHTML = mk.map(m => {
+    const p = m.spent / m.budget;
+    const tp = day / DAYS * 100;
+    const rShow = m.warns ? m.maxRatio : m.ratio;
+    const rCls = rShow>=1.22 ? 'var(--red)' : rShow>=1.08 ? 'var(--amber)' : 'var(--green)';
+    return `<div class="mcard ${selected===m.code?'on':''}" data-m="${m.code}">
+      <div class="mhead">
+        <span class="nm">${m.name}</span>
+        <span class="cd">${m.code}</span>
+        <span class="st ${m.level}">${m.level==='red'?'超支':m.level==='amber'?'关注':'正常'}</span>
+      </div>
+      <div class="mrow"><span>已消耗</span><b>${money(m.spent)}</b></div>
+      <div class="track">
+        <div class="fill ${m.level}" style="width:${Math.min(p*100,100)}%"></div>
+        <div class="tick" style="left:${Math.min(tp,100)}%"></div>
+      </div>
+      <div class="mfoot">
+        <span>进度 ${pctf(p)} · ${m.warns?'场景最高':'速度'} <b style="color:${rCls}">${rShow.toFixed(2)}×</b></span>
+        <span class="${m.warns?'warn':''}">${m.warns? m.warns+' 项异常' : '—'}</span>
+      </div>
+    </div>`;
+  }).join('');
+
+  mgrid.querySelectorAll('.mcard').forEach(el => {
+    el.onclick = () => { selected = selected === el.dataset.m ? null : el.dataset.m; render(); };
+  });
+
+  const show = selected ? rows.filter(r => r.mCode === selected) : rows.filter(r => r.level !== 'green');
+  const title = selected
+    ? `${MARKETS.find(m=>m.code===selected).name} · 场景明细`
+    : '全市场异常场景';
+  const hint = selected ? '点击卡片可取消筛选' : '仅显示红 / 黄场景，点击上方市场卡片查看全部';
+
+  if (!show.length){
+    detail.innerHTML = `<div class="dhead">${title}<span class="hint">全部正常</span></div>
+      <div style="padding:26px 16px;text-align:center;color:var(--ink3);font-size:13px">
+      当前时间点没有异常场景，所有预算消耗速度都在历史区间内。</div>`;
+    return;
+  }
+  const sorted = show.slice().sort((a,b)=> b.ratio - a.ratio);
+  detail.innerHTML = `<div class="dhead">${title}<span class="hint">${hint}</span></div>
+    <table><thead><tr>
+      <th style="width:22%">市场 / 场景</th><th>已消耗</th><th>进度</th>
+      <th>速度比</th><th>预计耗尽</th><th>状态</th>
+    </tr></thead><tbody>
+    ${sorted.map(r=>`<tr>
+      <td>${r.mName} · <b style="color:var(--ink);font-weight:600">${r.sName}</b></td>
+      <td class="num">${money(r.spent)} <span style="color:var(--ink3)">/ ${money(r.budget)}</span></td>
+      <td class="num">${pctf(r.pct)}</td>
+      <td class="num" style="color:${r.ratio>=1.22?'var(--red)':r.ratio>=1.08?'var(--amber)':'var(--ink)'}">
+        ${r.ratio.toFixed(2)}×</td>
+      <td class="num">${r.daysLeft>60?'—':((day+r.daysLeft)>DAYS?'月末后':'第 '+Math.round(day+r.daysLeft)+' 天')}</td>
+      <td><span class="pill ${r.level}">${r.level==='red'?'红色预警':r.level==='amber'?'黄色关注':'正常'}</span></td>
+    </tr>`).join('')}
+    </tbody></table>`;
+}
+
+/* ---------------- broadcast ---------------- */
+document.getElementById('bcBtn').onclick = () => {
+  const day = +daySlider.value;
+  const rows = stage(day);
+  const red = rows.filter(r=>r.level==='red').sort((a,b)=>b.ratio-a.ratio);
+  const amber = rows.filter(r=>r.level==='amber').sort((a,b)=>b.ratio-a.ratio);
+  const totBudget = rows.reduce((a,b)=>a+b.budget,0);
+  const totSpent = rows.reduce((a,b)=>a+b.spent,0);
+  const risk = red[0];
+
+  const lines = [];
+  lines.push(`总预算 <b>${money(totBudget)}</b>，已消耗 <b>${money(totSpent)}</b>（${pctf(totSpent/totBudget)}），时间进度 ${pctf(day/DAYS)}。`);
+  if (red.length) lines.push(`🔴 <b>红色预警 ${red.length} 项</b>：${red.slice(0,3).map(r=>`${r.mName}-${r.sName}（${r.ratio.toFixed(2)}×）`).join('、')}${red.length>3?' 等':''}`);
+  if (amber.length) lines.push(`🟡 黄色关注 ${amber.length} 项：${amber.slice(0,3).map(r=>`${r.mName}-${r.sName}（${r.ratio.toFixed(2)}×）`).join('、')}${amber.length>3?' 等':''}`);
+  if (!red.length && !amber.length) lines.push('🟢 全部场景消耗速度处于历史区间内，无需调整。');
+  if (risk) lines.push(`建议：${risk.mName}-${risk.sName} 按当前速度将于<b>第 ${Math.round(day+risk.daysLeft)} 天</b>耗尽预算，建议压缩档位或暂停低效实验，而非整场停投。`);
+
+  document.getElementById('bcMsg').innerHTML = `
+    <div class="mt">【多场景预算播报】第 ${day} 天 · 消耗监控<span class="tag">自动</span></div>
+    <pre>${lines.join('\n')}</pre>
+    <div class="rf"><span>数据来源 ODPS · T+1</span><span>看板已附</span></div>`;
+  document.getElementById('bcWrap').style.display = 'block';
+  document.getElementById('bcWrap').scrollIntoView({behavior:'smooth', block:'nearest'});
+};
+
+daySlider.oninput = () => { document.getElementById('bcWrap').style.display='none'; render(); };
+document.getElementById('resetBtn').onclick = () => {
+  daySlider.value = 8; selected = null;
+  document.getElementById('bcWrap').style.display='none';
+  render();
+};
+
+render();
+</script>
+</body>
+</html>
